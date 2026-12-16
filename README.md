@@ -13,7 +13,7 @@ A platform agnostic driver to interface with the `TM1637` (7-segment display) us
 
 ## Features
 
-- `ack`: Enables the driver to use the [`InputPin`](https://docs.rs/embedded-hal/latest/embedded_hal/digital/trait.InputPin.html) trait for the `DIO` pin and wait for the acknowledgment signal from the display.
+- `ack`: Enables the driver to use the [`InputPin`](https://docs.rs/embedded-hal/latest/embedded_hal/digital/trait.InputPin.html) trait for the `DIO` pin and wait for the acknowledgment signal from the display. The `DIO` pin must be open-drain with a pull-up, so the display can pull it low to acknowledge (most TM1637 modules have the pull-up on the board).
 - `defmt`: Implements [`defmt::Format`](https://docs.rs/defmt/latest/defmt/trait.Format.html) for structs and enums.
 
 ## Usage
