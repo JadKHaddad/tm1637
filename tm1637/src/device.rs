@@ -213,6 +213,12 @@ pub mod module {
             }
 
             self.clk.set_low()?;
+            // The display pulls DIO low from the falling edge of the 8th clock to the end of the 9th.
+            // With `ack`, release DIO so the display can pull it low, and read it below.
+            // Without `ack`, keep driving it low, so a push-pull DIO never fights the display.
+            #[cfg(feature = "ack")]
+            self.dio.set_high()?;
+            #[cfg(not(feature = "ack"))]
             self.dio.set_low()?;
             self.bit_delay().await;
 
@@ -405,5 +411,86 @@ pub mod module {
         pub const fn circles(&mut self) -> CirclesDisplayOptions<'_, N, Token, CLK, DIO, DELAY> {
             CirclesDisplayOptions::new(self)
         }
+    }
+}
+
+#[cfg(all(test, feature = "ack"))]
+mod ack_tests {
+    use ::core::convert::Infallible;
+    use ::embedded_hal::digital::{ErrorType, InputPin, OutputPin};
+
+    use crate::{mock::Noop, Error, TM1637Builder};
+
+    /// A pin that ignores what is written to it.
+    struct Clk;
+
+    impl ErrorType for Clk {
+        type Error = Infallible;
+    }
+
+    impl OutputPin for Clk {
+        fn set_low(&mut self) -> Result<(), Self::Error> {
+            Ok(())
+        }
+
+        fn set_high(&mut self) -> Result<(), Self::Error> {
+            Ok(())
+        }
+    }
+
+    /// An open-drain `DIO` line with a pull-up.
+    /// It reads low while the driver pulls it low, or while a connected display pulls it low.
+    struct Dio {
+        driven_low: bool,
+        display_connected: bool,
+    }
+
+    impl Dio {
+        fn new(display_connected: bool) -> Self {
+            Self {
+                driven_low: false,
+                display_connected,
+            }
+        }
+    }
+
+    impl ErrorType for Dio {
+        type Error = Infallible;
+    }
+
+    impl OutputPin for Dio {
+        fn set_low(&mut self) -> Result<(), Self::Error> {
+            self.driven_low = true;
+            Ok(())
+        }
+
+        fn set_high(&mut self) -> Result<(), Self::Error> {
+            self.driven_low = false;
+            Ok(())
+        }
+    }
+
+    impl InputPin for Dio {
+        fn is_high(&mut self) -> Result<bool, Self::Error> {
+            self.is_low().map(|low| !low)
+        }
+
+        fn is_low(&mut self) -> Result<bool, Self::Error> {
+            Ok(self.driven_low || self.display_connected)
+        }
+    }
+
+    #[test]
+    fn connected_display_acknowledges() {
+        let mut tm = TM1637Builder::new(Clk, Dio::new(true), Noop).build_blocking::<4>();
+
+        assert!(tm.init().is_ok());
+    }
+
+    #[test]
+    fn missing_display_is_an_ack_error() {
+        let mut tm = TM1637Builder::new(Clk, Dio::new(false), Noop).build_blocking::<4>();
+
+        assert!(matches!(tm.init(), Err(Error::Ack)));
     }
 }
