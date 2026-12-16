@@ -214,6 +214,8 @@ pub mod module {
 
             self.clk.set_low()?;
             // The display pulls DIO low from the falling edge of the 8th clock to the end of the 9th.
+            // See the TM1637 data sheet V2.4, page 3, "Interface interpretation":
+            // https://www.makerguides.com/wp-content/uploads/2019/08/TM1637-Datasheet.pdf
             // With `ack`, release DIO so the display can pull it low, and read it below.
             // Without `ack`, keep driving it low, so a push-pull DIO never fights the display.
             #[cfg(feature = "ack")]
