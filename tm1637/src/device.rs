@@ -416,83 +416,87 @@ pub mod module {
     }
 }
 
-#[cfg(all(test, feature = "ack"))]
-mod ack_tests {
-    use ::core::convert::Infallible;
-    use ::embedded_hal::digital::{ErrorType, InputPin, OutputPin};
+#[cfg(test)]
+mod tests {
 
-    use crate::{mock::Noop, Error, TM1637Builder};
+    #[cfg(feature = "ack")]
+    mod ack {
+        use ::core::convert::Infallible;
+        use ::embedded_hal::digital::{ErrorType, InputPin, OutputPin};
 
-    /// A pin that ignores what is written to it.
-    struct Clk;
+        use crate::{mock::Noop, Error, TM1637Builder};
 
-    impl ErrorType for Clk {
-        type Error = Infallible;
-    }
+        /// A pin that ignores what is written to it.
+        struct Clk;
 
-    impl OutputPin for Clk {
-        fn set_low(&mut self) -> Result<(), Self::Error> {
-            Ok(())
+        impl ErrorType for Clk {
+            type Error = Infallible;
         }
 
-        fn set_high(&mut self) -> Result<(), Self::Error> {
-            Ok(())
-        }
-    }
+        impl OutputPin for Clk {
+            fn set_low(&mut self) -> Result<(), Self::Error> {
+                Ok(())
+            }
 
-    /// An open-drain `DIO` line with a pull-up.
-    /// It reads low while the driver pulls it low, or while a connected display pulls it low.
-    struct Dio {
-        driven_low: bool,
-        display_connected: bool,
-    }
-
-    impl Dio {
-        fn new(display_connected: bool) -> Self {
-            Self {
-                driven_low: false,
-                display_connected,
+            fn set_high(&mut self) -> Result<(), Self::Error> {
+                Ok(())
             }
         }
-    }
 
-    impl ErrorType for Dio {
-        type Error = Infallible;
-    }
-
-    impl OutputPin for Dio {
-        fn set_low(&mut self) -> Result<(), Self::Error> {
-            self.driven_low = true;
-            Ok(())
+        /// An open-drain `DIO` line with a pull-up.
+        /// It reads low while the driver pulls it low, or while a connected display pulls it low.
+        struct Dio {
+            driven_low: bool,
+            display_connected: bool,
         }
 
-        fn set_high(&mut self) -> Result<(), Self::Error> {
-            self.driven_low = false;
-            Ok(())
-        }
-    }
-
-    impl InputPin for Dio {
-        fn is_high(&mut self) -> Result<bool, Self::Error> {
-            self.is_low().map(|low| !low)
+        impl Dio {
+            fn new(display_connected: bool) -> Self {
+                Self {
+                    driven_low: false,
+                    display_connected,
+                }
+            }
         }
 
-        fn is_low(&mut self) -> Result<bool, Self::Error> {
-            Ok(self.driven_low || self.display_connected)
+        impl ErrorType for Dio {
+            type Error = Infallible;
         }
-    }
 
-    #[test]
-    fn connected_display_acknowledges() {
-        let mut tm = TM1637Builder::new(Clk, Dio::new(true), Noop).build_blocking::<4>();
+        impl OutputPin for Dio {
+            fn set_low(&mut self) -> Result<(), Self::Error> {
+                self.driven_low = true;
+                Ok(())
+            }
 
-        assert!(tm.init().is_ok());
-    }
+            fn set_high(&mut self) -> Result<(), Self::Error> {
+                self.driven_low = false;
+                Ok(())
+            }
+        }
 
-    #[test]
-    fn missing_display_is_an_ack_error() {
-        let mut tm = TM1637Builder::new(Clk, Dio::new(false), Noop).build_blocking::<4>();
+        impl InputPin for Dio {
+            fn is_high(&mut self) -> Result<bool, Self::Error> {
+                self.is_low().map(|low| !low)
+            }
 
-        assert!(matches!(tm.init(), Err(Error::Ack)));
+            fn is_low(&mut self) -> Result<bool, Self::Error> {
+                Ok(self.driven_low || self.display_connected)
+            }
+        }
+
+        #[test]
+        fn connected_display_acknowledges() {
+            let mut tm = TM1637Builder::new(Clk, Dio::new(true), Noop).build_blocking::<4>();
+
+            assert!(tm.init().is_ok());
+        }
+
+        #[test]
+        fn missing_display_is_an_ack_error() {
+            let mut tm = TM1637Builder::new(Clk, Dio::new(false), Noop).build_blocking::<4>();
+
+            assert!(matches!(tm.init(), Err(Error::Ack)));
+        }
     }
 }
