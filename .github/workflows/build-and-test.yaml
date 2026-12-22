@@ -60,4 +60,4 @@ jobs:
         
       - name: Test
         working-directory: ${{env.working-directory}}
-        run: cargo test
+        run: cargo test --all --all-features
