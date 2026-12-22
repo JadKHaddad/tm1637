@@ -1,31 +1,65 @@
 #![no_std]
 #![no_main]
+#![deny(
+    clippy::mem_forget,
+    reason = "mem::forget is generally not safe to do with esp_hal types, especially those \
+    holding buffers for the duration of a data transfer."
+)]
+#![deny(clippy::large_stack_frames)]
 
 use esp_hal::{
+    clock::CpuClock,
     delay::Delay,
     gpio::{Level, Output, OutputConfig},
-    Config,
+    main,
 };
+use log::error;
 use tm1637_embedded_hal::{
+    Brightness, TM1637Builder,
     mappings::{DigitBits, LoCharBits, UpCharBits},
     options::{ScrollDirection, ScrollStyle},
-    Brightness, TM1637Builder,
 };
 
-const DELAY_MS: u32 = 2000;
-
 #[panic_handler]
-fn panic(_: &core::panic::PanicInfo) -> ! {
+fn panic(panic_info: &core::panic::PanicInfo) -> ! {
+    error!("{}", panic_info);
     loop {}
 }
 
-#[esp_hal::main]
+// This creates a default app-descriptor required by the esp-idf bootloader.
+// For more information see: <https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/app_image_format.html#application-description>
+esp_bootloader_esp_idf::esp_app_desc!();
+
+const DELAY_MS: u32 = 2000;
+
+#[allow(
+    clippy::large_stack_frames,
+    reason = "it's not unusual to allocate larger buffers etc. in main"
+)]
+#[main]
 fn main() -> ! {
-    let peripherals = esp_hal::init(Config::default());
+    // generator version: 2.0.0
+    // generator parameters: -o esp32 -o esp32-wroom-32 -o unstable-hal -o log -o vscode -o esp
+
+    esp_println::logger::init_logger_from_env();
+
+    let config = esp_hal::Config::default().with_cpu_clock(CpuClock::max());
+    let peripherals = esp_hal::init(config);
 
     let delay = Delay::new();
     let clk = Output::new(peripherals.GPIO4, Level::Low, OutputConfig::default());
     let dio = Output::new(peripherals.GPIO19, Level::Low, OutputConfig::default());
+
+    // If the `ack` feature is enabled, the `dio` pin must be configured as an open-drain output with a pull-up resistor.
+    // let mut dio = Output::new(
+    //     peripherals.GPIO19,
+    //     Level::Low,
+    //     OutputConfig::default()
+    //         .with_drive_mode(esp_hal::gpio::DriveMode::OpenDrain)
+    //         .with_pull(esp_hal::gpio::Pull::Up),
+    // )
+    // .into_flex();
+    // dio.set_input_enable(true);
 
     // Create a TM1637 instance with 4 digits.
     let mut tm = TM1637Builder::new(clk, dio, delay)
