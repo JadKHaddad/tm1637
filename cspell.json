@@ -8,6 +8,8 @@
         "defmt",
         "devcontainers",
         "docsrs",
+        "espup",
+        "espup's",
         "FLIPPI",
         "FLOPPI",
         "ftdi",
@@ -21,11 +23,16 @@
         "repr",
         "rustc",
         "rustdoc",
+        "rustflags",
         "Sánchez",
         "Swatinem",
         "taiki",
         "Tlinkall",
-        "wokwi"
+        "wokwi",
+        "wroom",
+        "xtensa",
+        "nostartfiles",
+        "espflash"
     ],
     "ignorePaths": [
         "target",
