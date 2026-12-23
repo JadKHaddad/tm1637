@@ -30,7 +30,9 @@
         "Tlinkall",
         "wokwi",
         "wroom",
-        "xtensa"
+        "xtensa",
+        "nostartfiles",
+        "espflash"
     ],
     "ignorePaths": [
         "target",
