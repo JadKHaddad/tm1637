@@ -32,7 +32,8 @@
         "wroom",
         "xtensa",
         "nostartfiles",
-        "espflash"
+        "espflash",
+        "rustup"
     ],
     "ignorePaths": [
         "target",
