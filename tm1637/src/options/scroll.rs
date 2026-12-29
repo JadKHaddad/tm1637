@@ -162,14 +162,14 @@ impl<'d, const N: usize, T, CLK, DIO, DELAY, I, M> Scroller<'d, N, T, CLK, DIO, 
     [blocking]    []        [identity()]        [crate::tokens::Blocking] [::embedded_hal::delay::DelayNs]       [Iterator];
 )]
 mod module {
-    use ::embedded_hal::digital::OutputPin;
+    use ::embedded_hal::digital::{InputPin, OutputPin};
     #[allow(unused_imports)]
     use ::futures::StreamExt as _;
 
     use crate::{
         align::{Align, Aligned},
         maybe_flipped::MaybeFlipped,
-        ConditionalInputPin, Error, Identity,
+        Error, Identity,
     };
 
     use super::Scroller;
@@ -183,7 +183,7 @@ mod module {
     where
         ERR: 'd,
         CLK: OutputPin<Error = ERR>,
-        DIO: OutputPin<Error = ERR> + ConditionalInputPin<ERR>,
+        DIO: OutputPin<Error = ERR> + InputPin<Error = ERR>,
         DELAY: DelayTrait,
         I: Iterator<Item = InI> + 'd,
         InI: DoubleEndedIterator<Item = u8> + ExactSizeIterator + 'd,

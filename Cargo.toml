@@ -3,6 +3,7 @@ members = ["tm1637"]
 exclude = [
     "examples/esp32/4-digits",
     "examples/esp32/6-digits",
+    "examples/esp32/output-only-pin",
     "examples/linux-ftdi",
 ]
 resolver = "2"

@@ -8,5 +8,6 @@
 			"type": "volume"
 		}
 	],
+	"onCreateCommand": "rustup toolchain install stable --component rust-src,rustfmt,clippy",
 	"postCreateCommand": "sudo apt-get update && sudo apt-get install -y libftdi1-dev"
 }

@@ -33,11 +33,11 @@ mod digital {
 
     impl InputPin for Noop {
         fn is_high(&mut self) -> Result<bool, Self::Error> {
-            Ok(true)
+            Ok(false)
         }
 
         fn is_low(&mut self) -> Result<bool, Self::Error> {
-            Ok(false)
+            Ok(true)
         }
     }
 }

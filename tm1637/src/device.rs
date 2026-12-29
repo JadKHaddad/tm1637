@@ -1,11 +1,11 @@
 use ::core::marker::PhantomData;
 
-use ::embedded_hal::digital::OutputPin;
+use ::embedded_hal::digital::{InputPin, OutputPin};
 use ::futures::Stream;
 
 use crate::{
     tokens::{Async, Blocking},
-    Brightness, ConditionalInputPin, Error, TM1637Builder,
+    Brightness, Error, TM1637Builder,
 };
 
 /// `TM1637` 7-segment display driver.
@@ -115,7 +115,7 @@ impl<const N: usize, T, CLK, DIO, DELAY> TM1637<N, T, CLK, DIO, DELAY> {
 impl<const N: usize, CLK, DIO, DELAY, ERR> TM1637<N, Async, CLK, DIO, DELAY>
 where
     CLK: OutputPin<Error = ERR>,
-    DIO: OutputPin<Error = ERR> + ConditionalInputPin<ERR>,
+    DIO: OutputPin<Error = ERR> + InputPin<Error = ERR>,
     DELAY: ::embedded_hal_async::delay::DelayNs,
 {
     /// Scroll the given `iter` of bytes on the display starting from `position` with a delay of `delay_ms` milliseconds.
@@ -148,7 +148,7 @@ where
 impl<const N: usize, CLK, DIO, DELAY, ERR> TM1637<N, Blocking, CLK, DIO, DELAY>
 where
     CLK: OutputPin<Error = ERR>,
-    DIO: OutputPin<Error = ERR> + ConditionalInputPin<ERR>,
+    DIO: OutputPin<Error = ERR> + InputPin<Error = ERR>,
     DELAY: ::embedded_hal::delay::DelayNs,
 {
     /// Scroll the given `iter` of bytes on the display starting from `position` with a delay of `delay_ms` milliseconds.
@@ -182,14 +182,14 @@ pub mod module {
     use crate::{
         options::{circles::CirclesDisplayOptions, DisplayOptions},
         tokens::NotFlipped,
-        Brightness, ConditionalInputPin, Error, Identity, TM1637,
+        Brightness, Error, Identity, TM1637,
     };
-    use ::embedded_hal::digital::OutputPin;
+    use ::embedded_hal::digital::{InputPin, OutputPin};
 
     impl<const N: usize, CLK, DIO, DELAY, ERR> TM1637<N, Token, CLK, DIO, DELAY>
     where
         CLK: OutputPin<Error = ERR>,
-        DIO: OutputPin<Error = ERR> + ConditionalInputPin<ERR>,
+        DIO: OutputPin<Error = ERR> + InputPin<Error = ERR>,
         DELAY: DelayTrait,
     {
         /// Send a byte to the display and wait for the ACK.
@@ -213,36 +213,32 @@ pub mod module {
             }
 
             self.clk.set_low()?;
+
             // The display pulls DIO low from the falling edge of the 8th clock to the end of the 9th.
             // See the TM1637 data sheet V2.4, page 3, "Interface interpretation":
             // https://www.makerguides.com/wp-content/uploads/2019/08/TM1637-Datasheet.pdf
-            // With `ack`, release DIO so the display can pull it low, and read it below.
-            // Without `ack`, keep driving it low, so a push-pull DIO never fights the display.
-            #[cfg(feature = "ack")]
+
+            // Release DIO so the display can pull it low, and read it below.
             self.dio.set_high()?;
-            #[cfg(not(feature = "ack"))]
-            self.dio.set_low()?;
+
             self.bit_delay().await;
 
             self.clk.set_high()?;
             self.bit_delay().await;
 
-            // Ack
-            #[cfg(feature = "ack")]
             let ack = self.wait_for_ack().await?;
 
             self.clk.set_low()?;
             self.dio.set_low()?;
+
             self.bit_delay().await;
 
-            #[cfg(feature = "ack")]
             ack.then_some(()).ok_or(Error::Ack)?;
 
             Ok(())
         }
 
         /// Wait for 255 cycles for the acknowledgment signal from the display.
-        #[cfg(feature = "ack")]
         async fn wait_for_ack(&mut self) -> Result<bool, Error<ERR>> {
             for _ in 0..255 {
                 if self.dio.is_low()? {
@@ -418,8 +414,6 @@ pub mod module {
 
 #[cfg(test)]
 mod tests {
-
-    #[cfg(feature = "ack")]
     mod ack {
         use ::core::convert::Infallible;
         use ::embedded_hal::digital::{ErrorType, InputPin, OutputPin};
@@ -444,6 +438,7 @@ mod tests {
         }
 
         /// An open-drain `DIO` line with a pull-up.
+        ///
         /// It reads low while the driver pulls it low, or while a connected display pulls it low.
         struct Dio {
             driven_low: bool,

@@ -1,7 +1,19 @@
 //! A platform agnostic driver to interface with the `TM1637` (7-segment display) using the [`embedded-hal`](embedded_hal) and [`embedded-hal-async`](embedded_hal_async) traits.
 //!
+//! # Example
+//!
+//! ## Parameters
+//!
+//! - `delay`: The delay provider implementing the [`embedded_hal::delay::DelayNs`] or [`embedded_hal_async::delay::DelayNs`] trait.
+//! - `clk`: The clock pin implementing the [`OutputPin`](embedded_hal::digital::OutputPin) trait.
+//! - `dio`: The data pin implementing the [`OutputPin`](embedded_hal::digital::OutputPin) and [`InputPin`](embedded_hal::digital::InputPin) traits. Must be an `open-drain` with a `pull-up`, so the display can pull it low to acknowledge.
+//!
 //! ```rust
 //! use tm1637_embedded_hal::{mock::Noop, Brightness, TM1637Builder};
+//!  
+//! let delay = Noop;
+//! let clk = Noop;
+//! let dio = Noop;
 //!
 //! let mut tm = TM1637Builder::new(Noop, Noop, Noop)
 //!     .brightness(Brightness::L3)
@@ -10,7 +22,7 @@
 //!     .build_blocking::<6>();
 //!
 //! // Clear the display and set brightness
-//! tm.init().ok();
+//! tm.init().expect("Failed to initialize the display");
 //!
 //! // High-Level fluent API
 //! tm.options()
@@ -28,7 +40,6 @@
 //!
 //! # Features
 //!
-//! - `ack`: Enables the driver to use the [`InputPin`](https://docs.rs/embedded-hal/latest/embedded_hal/digital/trait.InputPin.html) trait for the `DIO` pin and wait for the acknowledgment signal from the display. The `DIO` pin must be open-drain with a pull-up, so the display can pull it low to acknowledge.
 //! - `defmt`: Implements [`defmt::Format`](https://docs.rs/defmt/latest/defmt/trait.Format.html) for structs and enums.
 
 #![no_std]
@@ -38,7 +49,6 @@
 mod align;
 mod brightness;
 mod builder;
-mod conditional;
 mod device;
 mod error;
 mod exact_size;
@@ -56,7 +66,6 @@ pub mod tokens;
 
 pub use brightness::Brightness;
 pub use builder::TM1637Builder;
-pub(crate) use conditional::ConditionalInputPin;
 pub use device::TM1637;
 pub use error::Error;
 pub(crate) use identity::Identity;
