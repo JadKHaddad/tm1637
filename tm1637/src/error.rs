@@ -3,7 +3,6 @@
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[non_exhaustive]
 pub enum Error<ERR> {
-    #[cfg(feature = "ack")]
     /// Acknowledge error. The display did not acknowledge the sent byte.
     Ack,
     /// Digital error.

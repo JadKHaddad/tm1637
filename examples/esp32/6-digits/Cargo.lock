@@ -461,22 +461,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
-name = "esp-backtrace"
-version = "0.21.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fbacad521128f349f2516db50bd73f663d9104bea225e32b0202b1c4a43b77fc"
-dependencies = [
- "document-features",
- "esp-config",
- "esp-metadata-generated 0.7.0",
- "esp-println",
- "heapless",
- "riscv",
- "semihosting",
- "xtensa-lx",
-]
-
-[[package]]
 name = "esp-bootloader-esp-idf"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -676,7 +660,6 @@ name = "esp32-tm1637-example-6-digits"
 version = "0.1.0"
 dependencies = [
  "critical-section",
- "esp-backtrace",
  "esp-bootloader-esp-idf",
  "esp-hal",
  "esp-println",
@@ -1240,12 +1223,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semihosting"
-version = "0.1.27"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "55388e0a808bf1b1ed832c27687e988a8337aa67266634e7d762ecdebd2ce668"
-
-[[package]]
 name = "serde"
 version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1411,7 +1388,7 @@ dependencies = [
 
 [[package]]
 name = "tm1637-embedded-hal"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "auto_enums",
  "duplicate",

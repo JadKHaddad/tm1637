@@ -419,7 +419,7 @@ impl<'d, 'b, const N: usize, T, CLK, DIO, DELAY, I, M>
     [blocking]    []        [identity()]        [crate::tokens::Blocking] [::embedded_hal::delay::DelayNs]       [Iterator];
 )]
 mod module {
-    use ::embedded_hal::digital::OutputPin;
+    use ::embedded_hal::digital::{InputPin, OutputPin};
     #[allow(unused_imports)]
     use ::futures::StreamExt as _;
 
@@ -427,7 +427,7 @@ mod module {
         align::{Align, Aligned},
         maybe_flipped::MaybeFlipped,
         options::DisplayOptions,
-        ConditionalInputPin, Error, Identity,
+        Error, Identity,
     };
 
     #[::duplicate::duplicate_item(
@@ -438,7 +438,7 @@ mod module {
     impl<CLK, DIO, DELAY, ERR, I, M> DisplayOptions<'_, NUM_POS, Token, CLK, DIO, DELAY, I, M>
     where
         CLK: OutputPin<Error = ERR>,
-        DIO: OutputPin<Error = ERR> + ConditionalInputPin<ERR>,
+        DIO: OutputPin<Error = ERR> + InputPin<Error = ERR>,
         DELAY: DelayTrait,
         I: DoubleEndedIterator<Item = u8> + ExactSizeIterator,
         M: MaybeFlipped<NUM_POS>,

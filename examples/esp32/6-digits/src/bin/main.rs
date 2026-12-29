@@ -10,14 +10,14 @@
 use esp_hal::{
     clock::CpuClock,
     delay::Delay,
-    gpio::{Level, Output, OutputConfig},
+    gpio::{DriveMode, Level, Output, OutputConfig, Pull},
     main,
 };
 use log::error;
 use tm1637_embedded_hal::{
-    Brightness, TM1637Builder,
     mappings::{DigitBits, LoCharBits, SpecialCharBits, UpCharBits},
     options::{ScrollDirection, ScrollStyle},
+    Brightness, TM1637Builder,
 };
 
 #[panic_handler]
@@ -48,18 +48,17 @@ fn main() -> ! {
 
     let delay = Delay::new();
     let clk = Output::new(peripherals.GPIO4, Level::Low, OutputConfig::default());
-    let dio = Output::new(peripherals.GPIO19, Level::Low, OutputConfig::default());
 
-    // If the `ack` feature is enabled, the `dio` pin must be configured as an open-drain output with a pull-up resistor.
-    // let mut dio = Output::new(
-    //     peripherals.GPIO19,
-    //     Level::Low,
-    //     OutputConfig::default()
-    //         .with_drive_mode(esp_hal::gpio::DriveMode::OpenDrain)
-    //         .with_pull(esp_hal::gpio::Pull::Up),
-    // )
-    // .into_flex();
-    // dio.set_input_enable(true);
+    // The `dio` pin must be configured as an open-drain output with a pull-up resistor.
+    let mut dio = Output::new(
+        peripherals.GPIO19,
+        Level::Low,
+        OutputConfig::default()
+            .with_drive_mode(DriveMode::OpenDrain)
+            .with_pull(Pull::Up),
+    )
+    .into_flex();
+    dio.set_input_enable(true);
 
     // Create a TM1637 instance with 6 digits.
     let mut tm = TM1637Builder::new(clk, dio, delay)
@@ -71,7 +70,7 @@ fn main() -> ! {
 
     // Initialize the display.
     // Clear the display and set the initial brightness.
-    tm.init().ok();
+    tm.init().expect("Failed to initialize the display");
 
     // Display the number `123456` starting from the first position on the display.
     // 6-digit displays are a little bit tricky to align. Use the High-Level API for a more convenient way.

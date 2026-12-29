@@ -1,5 +1,6 @@
-//! For more usage examples, see esp32/4-digits.
+//! For more usage examples, see examples/esp32/4-digits.
 
+use embedded_hal::digital::{ErrorType, InputPin, OutputPin};
 use ftdi_embedded_hal::ftdi;
 use linux_embedded_hal::Delay;
 use tm1637_embedded_hal::{Brightness, TM1637Builder};
@@ -16,8 +17,9 @@ fn main() -> Result<(), anyhow::Error> {
 
     let delay = Delay;
     let clk = hal.ad6()?;
-    // AD7 is an output-only pin.
+    // AD7 is an output-only pin. See examples/esp32/output-only-pin for mor info.
     let dio = hal.ad7()?;
+    let dio = OutputOnlyPin::new(dio);
 
     // Create a TM1637 instance with 4 digits.
     let mut tm = TM1637Builder::new(clk, dio, delay)
@@ -34,4 +36,36 @@ fn main() -> Result<(), anyhow::Error> {
     tm.options().str("ruSt").display().ok();
 
     Ok(())
+}
+
+struct OutputOnlyPin<T>(T);
+
+impl<T> OutputOnlyPin<T> {
+    fn new(pin: T) -> Self {
+        Self(pin)
+    }
+}
+
+impl<T: ErrorType> ErrorType for OutputOnlyPin<T> {
+    type Error = T::Error;
+}
+
+impl<T: OutputPin> OutputPin for OutputOnlyPin<T> {
+    fn set_low(&mut self) -> Result<(), Self::Error> {
+        self.0.set_low()
+    }
+
+    fn set_high(&mut self) -> Result<(), Self::Error> {
+        self.0.set_high()
+    }
+}
+
+impl<T: ErrorType> InputPin for OutputOnlyPin<T> {
+    fn is_high(&mut self) -> Result<bool, Self::Error> {
+        Ok(false)
+    }
+
+    fn is_low(&mut self) -> Result<bool, Self::Error> {
+        Ok(true)
+    }
 }
